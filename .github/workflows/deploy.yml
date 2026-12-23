@@ -113,6 +113,16 @@ on:
         required: false
         type: string
         default: '{"ci":"0075ca","dev":"e4e669","staging":"0e8a16","production":"d93f0b"}'
+      release_file:
+        description: >-
+          Path, relative to the repository root, of a file to write the deployed commit's
+          SHA into before a source upload, so the running app can say which commit it is.
+          Railway's CLI uploads a tree and tells the service nothing about the commit.
+          Empty (the default) writes nothing. Ignored for image_tag deploys, which upload
+          no source.
+        required: false
+        type: string
+        default: ''
     secrets:
       RAILWAY_TOKEN:
         description: Railway project token (Settings → Tokens in Railway dashboard)
@@ -147,6 +157,20 @@ jobs:
         with:
           ref: ${{ inputs.sha || github.ref }}
           fetch-depth: 0
+
+      # The file is not tracked, and is uploaded with the rest of the working tree. A path
+      # that climbs out of the checkout or is absolute is refused.
+      - name: Record the commit for the app
+        if: ${{ inputs.image_tag == '' && inputs.release_file != '' }}
+        env:
+          RELEASE_FILE: ${{ inputs.release_file }}
+        run: |
+          case "$RELEASE_FILE" in
+            /*|*..*) echo "::error::release_file must be a path inside the repository, got '${RELEASE_FILE}'"; exit 1 ;;
+          esac
+          mkdir -p "$(dirname "$RELEASE_FILE")"
+          git rev-parse HEAD > "$RELEASE_FILE"
+          echo "Wrote $(cut -c1-12 "$RELEASE_FILE") to ${RELEASE_FILE}"
 
       - name: Resolve environment URLs
         id: urls
