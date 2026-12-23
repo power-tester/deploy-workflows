@@ -87,6 +87,7 @@ what the reusable workflow sees; this repository holds no credentials.
 | `registry` | `ghcr.io` | Registry hosting pre-built images. |
 | `app_url` | `''` | Link shown in the summary and PR comment. Falls back to `vars.APP_URL`, then `vars.CLIENT_URL`. |
 | `label_colors` | ci/dev/staging/production | JSON map environment → PR label colour. |
+| `release_file` | `''` | Path to write the deployed commit's SHA into before a source upload, so the app can name its commit. Empty writes nothing. |
 
 Secrets: `RAILWAY_TOKEN` (required).
 
